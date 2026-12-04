@@ -10,6 +10,14 @@ const ALLOWED: EmailOtpType[] = ["invite", "recovery", "signup", "email", "email
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  const code = searchParams.get("code");
+  if (code) {
+    const supabase = await createClient();
+    const flowId = searchParams.get("sb_flow_id");
+    const { error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
+    if (!error) return NextResponse.redirect(new URL("/compte/contrasenya", request.url));
+    return NextResponse.redirect(new URL("/login?error=enllac", request.url));
+  }
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
 
