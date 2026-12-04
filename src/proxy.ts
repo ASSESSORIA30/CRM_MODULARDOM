@@ -25,6 +25,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL("/configuracio-pendent", request.url));
   }
 
+  // Supabase may fall back to Site URL when redirectTo is not allowlisted.
+  // Preserve the PKCE callback instead of dropping the code in the login redirect.
+  if ((pathname === "/" || pathname === "/login") && request.nextUrl.searchParams.has("code")) {
+    const callback = request.nextUrl.clone();
+    callback.pathname = "/auth/confirm";
+    const response = NextResponse.redirect(callback);
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.url, env.publishableKey, {
     cookies: {
