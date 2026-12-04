@@ -44,7 +44,7 @@ const ca = {
   newPassword: "Nova contrasenya",
   setPassword: "Desar la contrasenya",
   passwordSaved: "Contrasenya desada.",
-  passwordTooShort: "La contrasenya ha de tenir com a mínim 12 caràcters.",
+  passwordTooShort: "La contrasenya ha de tenir com a mínim 8 caràcters.",
   // Dashboard
   dashLeadsNew: "Leads nous",
   dashLeadsToContact: "Leads pendents de contactar",
@@ -219,7 +219,7 @@ const es: Dict = {
   newPassword: "Nueva contraseña",
   setPassword: "Guardar la contraseña",
   passwordSaved: "Contraseña guardada.",
-  passwordTooShort: "La contraseña debe tener como mínimo 12 caracteres.",
+  passwordTooShort: "La contraseña debe tener como mínimo 8 caracteres.",
   dashLeadsNew: "Leads nuevos",
   dashLeadsToContact: "Leads pendientes de contactar",
   dashQuotesSent: "Presupuestos y visitas",

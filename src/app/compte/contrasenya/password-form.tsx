@@ -18,11 +18,11 @@ export function PasswordForm({ d }: { d: PasswordTexts }) {
   return (
     <form action={action} className="space-y-4">
       <input
-        name="password" type="password" autoComplete="new-password" minLength={12} required
+        name="password" type="password" autoComplete="new-password" minLength={8} required
         className="block w-full rounded-md border border-navy/20 px-3 py-2.5 outline-none focus:border-gold focus:ring-2 focus:ring-gold/30"
       />
       <label className="block text-sm text-navy">{d.confirmation}
-        <input name="confirmation" type="password" autoComplete="new-password" minLength={12} required className="mt-1 block w-full rounded-md border border-navy/20 px-3 py-2.5 outline-none focus:border-gold focus:ring-2 focus:ring-gold/30" />
+        <input name="confirmation" type="password" autoComplete="new-password" minLength={8} required className="mt-1 block w-full rounded-md border border-navy/20 px-3 py-2.5 outline-none focus:border-gold focus:ring-2 focus:ring-gold/30" />
       </label>
       {state?.error && (
         <p role="alert" className="text-sm text-red-700">
