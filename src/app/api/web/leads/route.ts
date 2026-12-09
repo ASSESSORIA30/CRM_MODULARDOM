@@ -20,6 +20,7 @@ const json = (status: number, body: Record<string, unknown>, headers?: Record<st
 
 export async function POST(req: Request) {
   const secret = process.env.WEB_LEADS_SECRET ?? "";
+  const estudiSecret = process.env.WEB_LEADS_SECRET_ESTUDI ?? "";
   if (process.env.WEB_LEADS_ENABLED !== "true" || secret.length < 32) return json(404, { error: "not_found" });
 
   if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
@@ -45,12 +46,15 @@ export async function POST(req: Request) {
     if (data !== true) return json(429, { error: "rate_limited" }, { "Retry-After": String(rule.windowSeconds) });
   }
 
-  const verified = verifySignature({
-    secret,
+  const verifyWith = (key: string) => verifySignature({
+    secret: key,
     timestamp: req.headers.get("x-modulardom-timestamp"),
     signature: req.headers.get("x-modulardom-signature"),
     rawBody: raw,
   });
+  // Credencial independent de L\u2019ESTUDI; la web de ModularDom conserva la seva signatura existent.
+  const primaryVerification = verifyWith(secret);
+  const verified = primaryVerification.ok ? primaryVerification : (estudiSecret.length >= 32 ? verifyWith(estudiSecret) : primaryVerification);
   if (!verified.ok) return json(401, { error: "unauthorized" });
 
   const key = req.headers.get("idempotency-key");
