@@ -1,0 +1,328 @@
+{
+  "installed": [
+    {
+      "id": "superpowers",
+      "skill": "test-driven-development",
+      "agent": "claude",
+      "dest": ".claude/skills/test-driven-development",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/test-driven-development",
+      "sha256": "4ca95bd3f3736de5e5069a7628d2761a5d16afd65c1b7d380e253a978ce6be04",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {},
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "test-driven-development",
+      "agent": "codex",
+      "dest": ".agents/skills/test-driven-development",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/test-driven-development",
+      "sha256": "4ca95bd3f3736de5e5069a7628d2761a5d16afd65c1b7d380e253a978ce6be04",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {},
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "verification-before-completion",
+      "agent": "claude",
+      "dest": ".claude/skills/verification-before-completion",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/verification-before-completion",
+      "sha256": "fc484bd3e36289c1c62a8c54750d035e1b479a981638f87b3015f3ceaccc5160",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {
+          "MEDIUM": 1
+        },
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "verification-before-completion",
+      "agent": "codex",
+      "dest": ".agents/skills/verification-before-completion",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/verification-before-completion",
+      "sha256": "fc484bd3e36289c1c62a8c54750d035e1b479a981638f87b3015f3ceaccc5160",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {
+          "MEDIUM": 1
+        },
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "writing-plans",
+      "agent": "claude",
+      "dest": ".claude/skills/writing-plans",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/writing-plans",
+      "sha256": "45727bf1d4e62ae6fb86c7c58b46429fd6a0443b5170db0a9973af5e6f1695f9",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {},
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "writing-plans",
+      "agent": "codex",
+      "dest": ".agents/skills/writing-plans",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/writing-plans",
+      "sha256": "45727bf1d4e62ae6fb86c7c58b46429fd6a0443b5170db0a9973af5e6f1695f9",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {},
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "requesting-code-review",
+      "agent": "claude",
+      "dest": ".claude/skills/requesting-code-review",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/requesting-code-review",
+      "sha256": "20c361c277d4875a3aa939e8a4d70d89720250d1be867072ce73d327338c7c7a",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {
+          "MEDIUM": 1
+        },
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "requesting-code-review",
+      "agent": "codex",
+      "dest": ".agents/skills/requesting-code-review",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/requesting-code-review",
+      "sha256": "20c361c277d4875a3aa939e8a4d70d89720250d1be867072ce73d327338c7c7a",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {
+          "MEDIUM": 1
+        },
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "receiving-code-review",
+      "agent": "claude",
+      "dest": ".claude/skills/receiving-code-review",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/receiving-code-review",
+      "sha256": "1d0d60ec64d5413fa57ec19fc6d334b60107e8b73fc3782138eb1884a80240e5",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {},
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "superpowers",
+      "skill": "receiving-code-review",
+      "agent": "codex",
+      "dest": ".agents/skills/receiving-code-review",
+      "repository": "obra/superpowers",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "path": "skills/receiving-code-review",
+      "sha256": "1d0d60ec64d5413fa57ec19fc6d334b60107e8b73fc3782138eb1884a80240e5",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/superpowers.json",
+      "license": "MIT",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {},
+        "skillevaluator": "passed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "anthropic-skills",
+      "skill": "frontend-design",
+      "agent": "claude",
+      "dest": ".claude/skills/frontend-design",
+      "repository": "anthropics/skills",
+      "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "path": "skills/frontend-design",
+      "sha256": "d43ace63d22e3502ab5c53b63138dafd0431ed5fd2fa63320285c8167ab27de6",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/anthropic-skills.json",
+      "license": "Apache-2.0 per skill; doc-coauthoring unlicensed; FFmpeg GPLv3 noted",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {
+          "HIGH": 1
+        },
+        "skillevaluator": "failed"
+      },
+      "tx": "a733c4f9c853"
+    },
+    {
+      "id": "anthropic-skills",
+      "skill": "frontend-design",
+      "agent": "codex",
+      "dest": ".agents/skills/frontend-design",
+      "repository": "anthropics/skills",
+      "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "path": "skills/frontend-design",
+      "sha256": "d43ace63d22e3502ab5c53b63138dafd0431ed5fd2fa63320285c8167ab27de6",
+      "installed_at": "2026-12-21T01:28:11+00:00",
+      "evidence": "evidence/scans/anthropic-skills.json",
+      "license": "Apache-2.0 per skill; doc-coauthoring unlicensed; FFmpeg GPLv3 noted",
+      "audit": {
+        "passed": true,
+        "isolation": "netns",
+        "reasons": [],
+        "skillspector": {
+          "HIGH": 1
+        },
+        "skillevaluator": "failed"
+      },
+      "tx": "a733c4f9c853"
+    }
+  ],
+  "transactions": [
+    {
+      "tx": "a733c4f9c853",
+      "at": "2026-12-21T01:28:11+00:00",
+      "action": "install",
+      "created": [
+        {
+          "dest": ".claude/skills/test-driven-development",
+          "sha256": "4ca95bd3f3736de5e5069a7628d2761a5d16afd65c1b7d380e253a978ce6be04"
+        },
+        {
+          "dest": ".agents/skills/test-driven-development",
+          "sha256": "4ca95bd3f3736de5e5069a7628d2761a5d16afd65c1b7d380e253a978ce6be04"
+        },
+        {
+          "dest": ".claude/skills/verification-before-completion",
+          "sha256": "fc484bd3e36289c1c62a8c54750d035e1b479a981638f87b3015f3ceaccc5160"
+        },
+        {
+          "dest": ".agents/skills/verification-before-completion",
+          "sha256": "fc484bd3e36289c1c62a8c54750d035e1b479a981638f87b3015f3ceaccc5160"
+        },
+        {
+          "dest": ".claude/skills/writing-plans",
+          "sha256": "45727bf1d4e62ae6fb86c7c58b46429fd6a0443b5170db0a9973af5e6f1695f9"
+        },
+        {
+          "dest": ".agents/skills/writing-plans",
+          "sha256": "45727bf1d4e62ae6fb86c7c58b46429fd6a0443b5170db0a9973af5e6f1695f9"
+        },
+        {
+          "dest": ".claude/skills/requesting-code-review",
+          "sha256": "20c361c277d4875a3aa939e8a4d70d89720250d1be867072ce73d327338c7c7a"
+        },
+        {
+          "dest": ".agents/skills/requesting-code-review",
+          "sha256": "20c361c277d4875a3aa939e8a4d70d89720250d1be867072ce73d327338c7c7a"
+        },
+        {
+          "dest": ".claude/skills/receiving-code-review",
+          "sha256": "1d0d60ec64d5413fa57ec19fc6d334b60107e8b73fc3782138eb1884a80240e5"
+        },
+        {
+          "dest": ".agents/skills/receiving-code-review",
+          "sha256": "1d0d60ec64d5413fa57ec19fc6d334b60107e8b73fc3782138eb1884a80240e5"
+        },
+        {
+          "dest": ".claude/skills/frontend-design",
+          "sha256": "d43ace63d22e3502ab5c53b63138dafd0431ed5fd2fa63320285c8167ab27de6"
+        },
+        {
+          "dest": ".agents/skills/frontend-design",
+          "sha256": "d43ace63d22e3502ab5c53b63138dafd0431ed5fd2fa63320285c8167ab27de6"
+        }
+      ],
+      "replaced": [],
+      "previous_rows": []
+    }
+  ],
+  "version": 2
+}

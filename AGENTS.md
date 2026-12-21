@@ -1,3 +1,7 @@
+# Skills
+
+Load only the skill the task needs (one at a time). Registry-managed skills are listed in `.skytop-skills.lock.json`: never edit them; see `.skytop-skills/README.md`. `npm run check` verifies their integrity.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

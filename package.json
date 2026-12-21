@@ -12,7 +12,8 @@
     "test:cols": "scripts/check-columns.sh",
     "check:secrets": "scripts/check-secrets.sh",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test && npm run check:secrets",
+    "check:skills": "python3 .skytop-skills/verify.py",
+    "check": "npm run typecheck && npm run lint && npm test && npm run check:secrets && npm run check:skills",
     "postinstall": "node scripts/copy-pdf-worker.mjs",
     "build:motor": "node scripts/build-web-motor.mjs",
     "prebuild": "node scripts/build-web-motor.mjs"
