@@ -10,3 +10,6 @@ public/pdfjs/
 !.env.example
 
 .DS_Store
+
+# skytop-agent-skills: backups made by install_skills.py upgrade
+.skytop-skills/backups/
