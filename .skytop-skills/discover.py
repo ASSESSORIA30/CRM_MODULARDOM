@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""Skill discovery for agents: local first, then the central registry, then skills.sh (read-only, cached).
+
+Copied into each project as `.skytop-skills/discover.py` (stdlib only, Claude Code and Codex). It never installs,
+never runs `npx skills`, sends no telemetry and treats everything it downloads as untrusted data.
+
+  discover.py need "react performance"        1-2. local skills + central index + reviewed searches (no network)
+  discover.py search "react performance"      3-5. skills.sh search (cached) + partner audits, compared and ranked
+  discover.py propose OWNER/REPO@SKILL --need "..." --reason "..."
+                                              8. records a request for the registry; nothing is installed
+  discover.py check                           integrity of the discovery files against .skytop-skills/discovery.lock.json
+
+Search terms leave the machine: they are limited to 6 plain technical words and refused if they contain a
+private term from the index (project, brand or customer names), an e-mail, a URL, a path or long numbers.
+Results are cached in $SKYTOP_SKILLS_CACHE (default ~/.cache/skytop-skills/search.json) for 14 days; `--refresh`
+bypasses the cache. Partner audits (Gen, Socket, Snyk) are advisory only: no candidate becomes installable
+until the registry has pinned and audited it (security/scan.py, NVIDIA SkillSpector) and a human approved it.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import math
+import os
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HERE = pathlib.Path(__file__).resolve().parent
+API = "https://skills.sh"
+TTL_DAYS = 14
+MAX_BYTES = 512_000
+SKILL_DIRS = (".claude/skills", ".agents/skills", ".claude/skill-library")
+OFFICIAL = {"anthropics", "vercel-labs", "openai", "microsoft", "google", "google-gemini", "supabase", "remotion-dev",
+            "trailofbits", "phaserjs", "elevenlabs", "github", "cloudflare", "stripe", "figma", "heygen-com", "expo",
+            "callstackincubator", "greensock", "getsentry", "posthog", "hashicorp", "aws", "awslabs", "mongodb"}
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+SOURCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9_.][A-Za-z0-9_.-]{0,99}$")
+TERM_RE = re.compile(r"^[a-z0-9][a-z0-9+#.-]{0,23}$")
+CTRL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]|\x1b\[[0-9;]*[A-Za-z]")
+STOP = {"a", "an", "the", "for", "to", "of", "and", "or", "with", "in", "on", "my", "our", "skill", "skills", "de", "la",
+        "el", "per", "amb", "i", "un", "una", "del", "els", "les", "que"}
+
+
+# ------------------------------------------------------------------ helpers
+def clean(text: object, limit: int = 120) -> str:
+    """Untrusted metadata -> one short printable line (no control, bidi or ANSI characters)."""
+    t = CTRL_RE.sub("", str(text or "")).replace("|", "/").strip()
+    t = re.sub(r"\s+", " ", t)
+    return t if len(t) <= limit else t[: limit - 1] + "…"
+
+
+def project_root() -> pathlib.Path:
+    return HERE.parent if HERE.name == ".skytop-skills" else pathlib.Path.cwd()
+
+
+def load_index(root: pathlib.Path) -> dict:
+    index = {"entries": [], "searches": {}, "private_terms": []}
+    for p in (root / ".skytop-skills" / "index.json", HERE.parent / "integrations" / "discovery" / "index.json"):
+        if p.is_file():
+            index = json.loads(p.read_text())
+            break
+    extra = root / ".skytop-skills" / "private-terms.json"  # project-owned, never overwritten by the registry
+    if extra.is_file():
+        index["private_terms"] = [*index.get("private_terms", []), *json.loads(extra.read_text()).get("terms", [])]
+    return index
+
+
+def terms(query: str) -> list[str]:
+    words = [w.strip(".,;:!?()[]{}\"'").lower() for w in query.split()]
+    return [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in words if w and w not in STOP]
+
+
+def safe_query(query: str, index: dict) -> str:
+    """Only plain technical words leave the machine; anything that looks private is refused."""
+    if re.search(r"@|https?://|www\.|[/\\~]|\d{5,}", query):
+        raise ValueError("refused: the query contains an e-mail, URL, path or long number")
+    words = terms(query)
+    if not words or len(words) > 6:
+        raise ValueError("refused: use 1 to 6 technical words")
+    bad = [w for w in words if not TERM_RE.match(w)]
+    if bad:
+        raise ValueError(f"refused: unsupported characters in {bad}")
+    private = {p.lower() for p in index.get("private_terms", [])}
+    hit = [w for w in words if w in private or any(p in w for p in private if len(p) >= 5)]
+    if hit:
+        raise ValueError(f"refused: {hit} is a private project, brand or customer term")
+    return " ".join(words)
+
+
+def frontmatter(md: pathlib.Path) -> tuple[str, str]:
+    try:
+        text = md.read_text(errors="replace")
+    except OSError:
+        return md.parent.name, ""
+    head = text.split("\n---", 1)[0] if text.startswith("---") else ""
+    name = re.search(r"^name:\s*(.+)$", head, re.M)
+    desc = re.search(r"^description:\s*(.*(?:\n[ \t]+.*)*)", head, re.M)
+    d = re.sub(r"^[>|][-+]?\s*", "", re.sub(r"\s+", " ", desc.group(1)).strip()) if desc else ""
+    return (name.group(1).strip().strip("\"'") if name else md.parent.name), d.strip("\"'")
+
+
+def score(words: list[str], name: str, text: str) -> int:
+    n, t = name.lower(), text.lower()
+    return sum(3 if w in n else 1 if re.search(rf"\b{re.escape(w)}", t) else 0 for w in words)
+
+
+def local_skills(root: pathlib.Path) -> list[dict]:
+    out = []
+    for d in SKILL_DIRS:
+        base = root / d
+        if base.is_dir():
+            for md in sorted(base.glob("*/SKILL.md")):
+                name, desc = frontmatter(md)
+                out.append({"name": name, "where": d, "desc": desc})
+    return out
+
+
+# ------------------------------------------------------------------ step 1-2: need
+def cmd_need(a) -> int:
+    root, index = project_root(), load_index(project_root())
+    words = terms(a.query)
+    local = sorted(((score(words, s["name"], s["desc"]), s) for s in local_skills(root)), key=lambda x: -x[0])
+    local = [(sc, s) for sc, s in local if sc >= 2][:5]
+    reg = []
+    for e in index.get("entries", []):
+        sc = score(words, " ".join([e["id"], *e.get("k", [])]), " ".join([e.get("c", ""), e.get("why", "")]))
+        if sc >= 2:
+            reg.append((sc, e))
+    reg = sorted(reg, key=lambda x: -x[0])[:5]
+    key = " ".join(sorted(words))
+    reviewed = index.get("searches", {}).get(key)
+    for sc, s in local:
+        print(f"LOCAL    {s['name']} ({s['where']}) - {clean(s['desc'], 90)}")
+    for sc, e in reg:
+        print(f"REGISTRY {e['id']} [{e['s']}] {e['r']}@{e['v']} skills={','.join(e.get('k', [])[:6]) or '-'} - {clean(e.get('why'), 90)}")
+    if reviewed:
+        print(f"REVIEWED search '{key}' ({reviewed.get('at', '?')}): " + "; ".join(clean(x, 60) for x in reviewed.get("verdicts", [])[:5]))
+    if local:
+        print("=> covered locally: use the local skill; do not search.")
+    elif any(e["s"] == "approved" for _, e in reg):
+        print("=> covered by the registry: ask the user to install it with the registry installer (install_skills.py).")
+    elif reg or reviewed:
+        print("=> known to the registry but not installable: report its status and conditions; do not search again.")
+    else:
+        print(f"=> not covered: run `python3 .skytop-skills/discover.py search \"{' '.join(words)}\"` only if the task really needs a new capability.")
+    return 0
+
+
+# ------------------------------------------------------------------ step 3-7: search
+class SameHost(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).netloc != urllib.parse.urlsplit(req.full_url).netloc:
+            raise urllib.error.HTTPError(newurl, code, "cross-host redirect refused", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def api_base() -> str:
+    base = os.environ.get("SKYTOP_SKILLS_API", API).rstrip("/")
+    if base != API and not re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}", base):
+        raise ValueError("SKYTOP_SKILLS_API may only point to https://skills.sh or a loopback test server")
+    return base
+
+
+def get_json(path: str) -> object:
+    req = urllib.request.Request(api_base() + path, headers={"User-Agent": "skill-discovery/1", "Accept": "application/json"})
+    with urllib.request.build_opener(SameHost).open(req, timeout=10) as r:  # nosec B310 - fixed https host or loopback
+        data = r.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError("response too large")
+    return json.loads(data)
+
+
+def cache_path() -> pathlib.Path:
+    return pathlib.Path(os.environ.get("SKYTOP_SKILLS_CACHE", pathlib.Path.home() / ".cache" / "skytop-skills" / "search.json"))
+
+
+def load_cache() -> dict:
+    try:
+        return json.loads(cache_path().read_text())
+    except (OSError, ValueError):
+        return {"v": 1, "entries": {}}
+
+
+def save_cache(cache: dict) -> None:
+    p = cache_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cache, indent=1, sort_keys=True))
+    os.chmod(tmp, 0o600)
+    tmp.replace(p)
+
+
+def fetch_results(q: str, limit: int) -> list[dict]:
+    raw = get_json("/api/search?" + urllib.parse.urlencode({"q": q, "limit": limit}))
+    out = []
+    for s in (raw.get("skills", []) if isinstance(raw, dict) else [])[: limit * 2]:
+        name, slug = clean(s.get("name"), 80), clean(s.get("id"), 160)
+        source = clean(s.get("source") or "/".join(slug.split("/")[:-1]), 140)
+        if not NAME_RE.match(name) or not SOURCE_RE.match(source):
+            continue  # malformed metadata is dropped, never shown
+        installs = s.get("installs") if isinstance(s.get("installs"), int) and s.get("installs") >= 0 else None
+        out.append({"name": name, "source": source, "installs": installs})
+    return out[:limit]
+
+
+def fetch_audits(source: str, name: str) -> dict:
+    """Partner audits from the skills.sh detail endpoint (the CLI's /tele/ endpoints are telemetry and not used)."""
+    try:
+        raw = get_json(f"/api/v1/skills/audit/{urllib.parse.quote(source, safe='')}/{urllib.parse.quote(name, safe='')}")
+    except Exception:  # noqa: BLE001 - unknown, never "safe"
+        return {}
+    out = {}
+    for au in raw.get("audits", []) if isinstance(raw, dict) else []:
+        prov = clean(au.get("slug") or au.get("provider"), 24)
+        risk = clean(au.get("riskLevel") or au.get("status"), 16).lower()
+        if prov:
+            out[prov] = risk or "unknown"
+    return out
+
+
+def audit_risk(audits: dict) -> str:
+    vals = set(audits.values())
+    if not vals:
+        return "unknown"
+    if vals & {"fail", "failed", "high", "critical", "medium", "warn", "warning"}:
+        return "flagged"
+    return "clean" if vals <= {"pass", "passed", "safe", "low"} else "unknown"
+
+
+def rank(c: dict, words: list[str], index: dict, local: list[dict]) -> dict:
+    owner = c["source"].split("/")[0].lower()
+    by_repo = {e["r"].lower(): e for e in index.get("entries", [])}
+    names = {s["name"].lower() for s in local} | {k.lower() for e in index.get("entries", []) for k in e.get("k", [])}
+    e = by_repo.get(c["source"].lower())
+    notes, pts = [], score(words, c["name"], c["source"])
+    if e:
+        notes.append(f"registry:{e['s']}")
+        pts += {"approved": 4, "conditional": 1, "pending": 0, "rejected": -20}.get(e["s"], 0)
+    if c["name"].lower() in names:
+        notes.append("duplicate-name")
+        pts -= 3
+    risk = audit_risk(c.get("audits", {}))
+    pts += {"clean": 2, "unknown": 0, "flagged": -6}[risk]
+    if owner in OFFICIAL:
+        notes.append("official-source")
+        pts += 2
+    if c.get("installs"):
+        pts += min(2.0, math.log10(c["installs"] + 1) / 2)  # popularity is a weak signal, never decisive
+    return {**c, "risk": risk, "notes": notes, "points": round(pts, 1)}
+
+
+def cmd_search(a) -> int:
+    root, index = project_root(), load_index(project_root())
+    try:
+        q = safe_query(a.query, index)
+    except ValueError as e:
+        print(e)
+        return 2
+    words, key = q.split(), " ".join(sorted(q.split()))
+    reviewed = index.get("searches", {}).get(key)
+    if reviewed and not a.refresh:
+        print(f"REVIEWED by the registry ({reviewed.get('at', '?')}), no network used:")
+        for v in reviewed.get("verdicts", [])[: a.limit]:
+            print(f"  {clean(v, 160)}")
+        return 0
+    cache = load_cache()
+    hit = cache["entries"].get(key)
+    fresh = hit and dt.datetime.fromisoformat(hit["at"]) > dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=TTL_DAYS)
+    if fresh and not a.refresh:
+        results, origin = hit["results"], f"cache {hit['at'][:10]}"
+    else:
+        try:
+            results = fetch_results(q, a.limit)
+            for c in results:
+                c["audits"] = fetch_audits(c["source"], c["name"])
+        except Exception as e:  # noqa: BLE001
+            print(f"search unavailable ({clean(e, 80)}); use the registry index or ask the user")
+            return 3
+        cache["entries"][key] = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "results": results}
+        save_cache(cache)
+        origin = "skills.sh"
+    local = local_skills(root)
+    ranked = sorted((rank(c, words, index, local) for c in results), key=lambda c: -c["points"])
+    print(f"{len(ranked)} candidate(s) for '{q}' ({origin}); untrusted metadata, nothing installed:")
+    for c in ranked[: a.limit]:
+        au = ",".join(f"{k}={v}" for k, v in sorted(c.get("audits", {}).items())) or "none"
+        print(f"  {c['points']:>5} {c['source']}@{c['name']} installs={c.get('installs', '?')} audits={au} [{c['risk']}]"
+              + (f" {' '.join(c['notes'])}" if c["notes"] else ""))
+    print("=> compare with LOCAL/REGISTRY results, drop duplicates and flagged ones, then ask the user before "
+          "`discover.py propose`. Never run `npx skills add`.")
+    return 0
+
+
+# ------------------------------------------------------------------ step 8: propose
+def cmd_propose(a) -> int:
+    root = project_root()
+    m = re.fullmatch(r"([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_.][A-Za-z0-9_.-]*)@([A-Za-z0-9][A-Za-z0-9._-]*)", a.candidate)
+    if not m:
+        print("candidate must be OWNER/REPO@SKILL")
+        return 2
+    p = root / ".skytop-skills" / "discovery-requests.json"
+    data = json.loads(p.read_text()) if p.is_file() else {"version": 1, "requests": []}
+    if any(r["candidate"] == a.candidate and r["status"] == "requested" for r in data["requests"]):
+        print("already requested")
+        return 0
+    data["requests"].append({"candidate": a.candidate, "need": clean(a.need, 160), "reason": clean(a.reason, 300),
+                             "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "status": "requested"})
+    p.parent.mkdir(exist_ok=True)
+    p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    print(f"recorded in {p.relative_to(root)}: the registry pins, audits and reviews it; install only after approval")
+    return 0
+
+
+# ------------------------------------------------------------------ integrity
+def sha256(p: pathlib.Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def cmd_check(a) -> int:
+    root = project_root()
+    lock = root / ".skytop-skills" / "discovery.lock.json"
+    if not lock.is_file():
+        print("no discovery overlay")
+        return 0
+    data = json.loads(lock.read_text())
+    errors = []
+    for rel, digest in sorted(data["files"].items()):
+        p = root / rel
+        if p.is_symlink() or not p.is_file():
+            errors.append(f"{rel}: missing")
+        elif sha256(p) != digest:
+            errors.append(f"{rel}: changed")
+    for d in data.get("skill_dirs", []):
+        extra = {f.relative_to(root).as_posix() for f in (root / d).rglob("*") if f.is_file()} - set(data["files"])
+        errors += [f"{x}: not part of the discovery overlay" for x in sorted(extra)]
+    if errors:
+        print("\n".join(errors))
+        return 1
+    print(f"discovery overlay {data.get('version', '?')}: {len(data['files'])} file(s) intact")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    n = sub.add_parser("need")
+    n.add_argument("query")
+    s = sub.add_parser("search")
+    s.add_argument("query")
+    s.add_argument("--limit", type=int, default=5)
+    s.add_argument("--refresh", action="store_true")
+    p = sub.add_parser("propose")
+    p.add_argument("candidate")
+    p.add_argument("--need", required=True)
+    p.add_argument("--reason", required=True)
+    sub.add_parser("check")
+    a = ap.parse_args(argv)
+    return {"need": cmd_need, "search": cmd_search, "propose": cmd_propose, "check": cmd_check}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

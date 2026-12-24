@@ -1,0 +1,821 @@
+{
+ "entries": [
+  {
+   "c": "research",
+   "id": "Agent-Reach",
+   "k": [],
+   "r": "Panniantong/Agent-Reach",
+   "s": "rejected",
+   "v": "3bf3f00078d3",
+   "why": "Copies site cookies from the user's Chrome into an anti-detection browser to scrape social…"
+  },
+  {
+   "c": "automation",
+   "id": "Handy",
+   "k": [],
+   "r": "cjpais/Handy",
+   "s": "pending",
+   "v": "da0efb5e4327",
+   "why": "MIT offline speech-to-text desktop app (Tauri)."
+  },
+  {
+   "c": "video",
+   "id": "OpenMontage",
+   "k": [],
+   "r": "OpenMontageInc/OpenMontage",
+   "s": "rejected",
+   "v": "4daa0566053b",
+   "why": "AGPL-3.0 video pipeline that wraps Remotion and HyperFrames (redundant installs)."
+  },
+  {
+   "c": "design",
+   "id": "Understand-Anything",
+   "k": [],
+   "r": "Lum1104/Understand-Anything",
+   "s": "rejected",
+   "v": "a8e7295a0246",
+   "why": "PostToolUse hook injects 'You MUST read the file..."
+  },
+  {
+   "c": "automation",
+   "id": "activepieces",
+   "k": [],
+   "r": "activepieces/activepieces",
+   "s": "rejected",
+   "v": "d37c0ab4f0e3",
+   "why": "Full automation application, not a skill source;"
+  },
+  {
+   "c": "ads",
+   "id": "ads-audit-claude",
+   "k": [],
+   "r": "tapanshah/ads-audit-claude",
+   "s": "rejected",
+   "v": "80420c1205dc",
+   "why": "Stale fork of AgriciDaniel/claude-ads whose installer actually clones the upstream main branch via…"
+  },
+  {
+   "c": "agents",
+   "id": "agency-agents",
+   "k": [],
+   "r": "msitarzewski/agency-agents",
+   "s": "conditional",
+   "v": "dca2ec4dfad6",
+   "why": "MIT collection of 285 subagents;"
+  },
+  {
+   "c": "automation",
+   "id": "agent-browser",
+   "k": [],
+   "r": "vercel-labs/agent-browser",
+   "s": "conditional",
+   "v": "335ab46ba904",
+   "why": "Blocked for now: the skill only works with the agent-browser Rust binary (npm postinstall…"
+  },
+  {
+   "c": "growth",
+   "id": "agent-toolkit",
+   "k": [
+    "stripe-best-practices"
+   ],
+   "r": "stripe/agent-toolkit",
+   "s": "approved",
+   "v": "8d9644674014",
+   "why": "Approved subset only: stripe-best-practices (pure markdown, MIT)."
+  },
+  {
+   "c": "marketing",
+   "id": "ai-marketing-claude",
+   "k": [],
+   "r": "zubair-trabzada/ai-marketing-claude",
+   "s": "conditional",
+   "v": "e5aa0ea4c5f3",
+   "why": "MIT;"
+  },
+  {
+   "c": "marketing",
+   "id": "ai-marketing-skills",
+   "k": [
+    "content-internal-linking",
+    "loops-creator",
+    "rolling-cohort-optimization-loops",
+    "clickflow-seo-aeo-pipeline"
+   ],
+   "r": "ericosiu/ai-marketing-skills",
+   "s": "approved",
+   "v": "def96745ae29",
+   "why": "Approved subset only: the 4 content-os-portable-starter skills (MIT, single SKILL.md each, no…"
+  },
+  {
+   "c": "core",
+   "id": "anthropic-skills",
+   "k": [
+    "frontend-design"
+   ],
+   "r": "anthropics/skills",
+   "s": "approved",
+   "v": "c82f95bc9d46",
+   "why": "Approved subset only: frontend-design (Apache-2.0, prose only)."
+  },
+  {
+   "c": "design",
+   "id": "archify",
+   "k": [],
+   "r": "tt-a1i/archify",
+   "s": "conditional",
+   "v": "7b8bf79125ce",
+   "why": "Re-pointed to tt-a1i/archify (catalog typo tt-ali)."
+  },
+  {
+   "c": "agents",
+   "id": "awesome-claude-code-subagents",
+   "k": [],
+   "r": "VoltAgent/awesome-claude-code-subagents",
+   "s": "conditional",
+   "v": "d58092ecba03",
+   "why": "MIT collection of 172 subagents;"
+  },
+  {
+   "c": "automation",
+   "id": "browser-use",
+   "k": [],
+   "r": "browser-use/browser-use",
+   "s": "conditional",
+   "v": "68dd14f0b520",
+   "why": "MIT SDK/CLI;"
+  },
+  {
+   "c": "core",
+   "id": "caveman",
+   "k": [
+    "caveman",
+    "caveman-commit",
+    "caveman-review",
+    "verify-and-stop",
+    "investigate-first",
+    "surgical-patch"
+   ],
+   "r": "JuliusBrussee/caveman",
+   "s": "approved",
+   "v": "c5fea1e0b4f1",
+   "why": "Approved subset only: caveman, caveman-commit, caveman-review, verify-and-stop, investigate-first,…"
+  },
+  {
+   "c": "video",
+   "id": "chatterbox",
+   "k": [],
+   "r": "resemble-ai/chatterbox",
+   "s": "rejected",
+   "v": "ab55923c2775",
+   "why": "MIT TTS code but upstream marks it retired/unmaintained, its pinned dependency set fails pip-audit…"
+  },
+  {
+   "c": "ads",
+   "id": "claude-ads",
+   "k": [],
+   "r": "AgriciDaniel/claude-ads",
+   "s": "conditional",
+   "v": "c2b4bd3f2194",
+   "why": "MIT ads-audit skills with offline CSV analysis and mutation disabled by design;"
+  },
+  {
+   "c": "seo",
+   "id": "claude-blog",
+   "k": [],
+   "r": "AgriciDaniel/claude-blog",
+   "s": "conditional",
+   "v": "c513e548d083",
+   "why": "MIT writing skills;"
+  },
+  {
+   "c": "core",
+   "id": "claude-mem",
+   "k": [],
+   "r": "thedotmack/claude-mem",
+   "s": "rejected",
+   "v": "393bb83a3913",
+   "why": "Captures every tool call and sends it to an LLM for summarisation, PostHog telemetry on by…"
+  },
+  {
+   "c": "seo",
+   "id": "claude-seo",
+   "k": [],
+   "r": "AgriciDaniel/claude-seo",
+   "s": "conditional",
+   "v": "f599db7b1f4d",
+   "why": "MIT SEO pack with protective hooks (budget/read-only guards) but they run Python on every Read/Edit;"
+  },
+  {
+   "c": "agents",
+   "id": "claude-skills-llm-council",
+   "k": [],
+   "r": "aiwithremy/claude-skills-llm-council",
+   "s": "pending",
+   "v": "55ee36e89e0f",
+   "why": "Single instruction skill with no license file (all rights reserved);"
+  },
+  {
+   "c": "agents",
+   "id": "cold-outreach",
+   "k": [],
+   "r": "-",
+   "s": "pending",
+   "v": "",
+   "why": "Candidate not identified (no repository in the inventory)."
+  },
+  {
+   "c": "automation",
+   "id": "composio",
+   "k": [],
+   "r": "ComposioHQ/composio",
+   "s": "conditional",
+   "v": "5b4d2d89979a",
+   "why": "MIT SDK/skill for a hosted OAuth broker;"
+  },
+  {
+   "c": "video",
+   "id": "content-skills",
+   "k": [],
+   "r": "vyralcontent/content-skills",
+   "s": "rejected",
+   "v": "349e495d9702",
+   "why": "Every SKILL.md instructs the agent to advertise Vyral ('always include the link') and hotlinks…"
+  },
+  {
+   "c": "research",
+   "id": "context7",
+   "k": [],
+   "r": "upstash/context7",
+   "s": "conditional",
+   "v": "c06841ef6932",
+   "why": "MIT;"
+  },
+  {
+   "c": "growth",
+   "id": "dev-mcp",
+   "k": [],
+   "r": "Shopify/Shopify-AI-Toolkit",
+   "s": "conditional",
+   "v": "edc77e437888",
+   "why": "Shopify/dev-mcp is private/removed;"
+  },
+  {
+   "c": "design",
+   "id": "diagram-design",
+   "k": [],
+   "r": "cathrynlavery/diagram-design",
+   "s": "conditional",
+   "v": "ff5f21a83c6d",
+   "why": "MIT, unique diagram skill with a style-guide gate, but report_issue.py files GitHub issues without…"
+  },
+  {
+   "c": "video",
+   "id": "elevenlabs-mcp",
+   "k": [],
+   "r": "elevenlabs/elevenlabs-mcp",
+   "s": "conditional",
+   "v": "c6dc1688ead5",
+   "why": "MIT TTS MCP with high utility, but all tools spend paid credits (mis-annotated readOnlyHint=True)…"
+  },
+  {
+   "c": "research",
+   "id": "exa-mcp-server",
+   "k": [],
+   "r": "exa-labs/exa-mcp-server",
+   "s": "conditional",
+   "v": "54f2e2d196b2",
+   "why": "MIT;"
+  },
+  {
+   "c": "ads",
+   "id": "facebook-ads-mcp-server",
+   "k": [],
+   "r": "gomarble-ai/facebook-ads-mcp-server",
+   "s": "conditional",
+   "v": "a3b555a12dff",
+   "why": "MIT read-only Facebook Ads insights server;"
+  },
+  {
+   "c": "research",
+   "id": "firecrawl-mcp-server",
+   "k": [],
+   "r": "firecrawl/firecrawl-mcp-server",
+   "s": "pending",
+   "v": "ea0bad168a7f",
+   "why": "Requires a paid Firecrawl API key and exposes publishing/skill-saving tools;"
+  },
+  {
+   "c": "games",
+   "id": "gamedev-agent-skills",
+   "k": [
+    "godot-gdscript-headless-testing",
+    "godot-shaders"
+   ],
+   "r": "gamedev-skills/awesome-gamedev-agent-skills",
+   "s": "approved",
+   "v": "2edd54a2af72",
+   "why": "Approved subset only: godot-gdscript-headless-testing and godot-shaders (Apache-2.0, clean scans,…"
+  },
+  {
+   "c": "seo",
+   "id": "geo-seo-claude",
+   "k": [],
+   "r": "zubair-trabzada/geo-seo-claude",
+   "s": "conditional",
+   "v": "989cae01e8eb",
+   "why": "MIT GEO/SEO pack installed via curl|bash with unpinned pip ranges;"
+  },
+  {
+   "c": "ads",
+   "id": "google-ads-mcp",
+   "k": [],
+   "r": "googleads/google-ads-mcp",
+   "s": "conditional",
+   "v": "70f2665fda9e",
+   "why": "Official Apache-2.0 server with propose/confirm mutates and no budget/campaign mutation;"
+  },
+  {
+   "c": "ads",
+   "id": "google-analytics-mcp",
+   "k": [],
+   "r": "googleanalytics/google-analytics-mcp",
+   "s": "conditional",
+   "v": "7354e4898be7",
+   "why": "Official Apache-2.0 GA4 server, read-only by default (writes need --allow-write and analytics.edit)."
+  },
+  {
+   "c": "core",
+   "id": "google_workspace_mcp",
+   "k": [],
+   "r": "taylorwilsdon/google_workspace_mcp",
+   "s": "conditional",
+   "v": "bbf44812a8d7",
+   "why": "MIT Workspace MCP with 120+ tools and default scopes that can send email, share Drive files and…"
+  },
+  {
+   "c": "research",
+   "id": "graphify",
+   "k": [],
+   "r": "safishamsi/graphify",
+   "s": "conditional",
+   "v": "05849b4d4fca",
+   "why": "Apache-2.0;"
+  },
+  {
+   "c": "growth",
+   "id": "hormozi-ai-skill",
+   "k": [],
+   "r": "viclaranja/hormozi-ai-skill",
+   "s": "rejected",
+   "v": "8a862e014f93",
+   "why": "Redistributes a scraped transcript corpus whose rights are not licensed (DATA-RIGHTS.md), installs…"
+  },
+  {
+   "c": "agents",
+   "id": "hormozi-skills",
+   "k": [],
+   "r": "alexsmedile/hormozi-skills",
+   "s": "conditional",
+   "v": "910545c278d9",
+   "why": "MIT offer/marketing frameworks;"
+  },
+  {
+   "c": "marketing",
+   "id": "humanizer",
+   "k": [
+    "humanizer"
+   ],
+   "r": "blader/humanizer",
+   "s": "approved",
+   "v": "a7d8ee075f06",
+   "why": "MIT pure-instruction writing skill, no code or egress;"
+  },
+  {
+   "c": "video",
+   "id": "hyperframes",
+   "k": [],
+   "r": "heygen-com/hyperframes",
+   "s": "conditional",
+   "v": "59f0388f573e",
+   "why": "Apache-2.0 video skills with high utility, but the CLI is fetched via floating npx, sends PostHog…"
+  },
+  {
+   "c": "design",
+   "id": "impeccable",
+   "k": [],
+   "r": "pbakaus/impeccable",
+   "s": "conditional",
+   "v": "46fe6de8d5e7",
+   "why": "Apache-2.0 design guidance is good, but the plugin downloads a Rust engine binary, registers hooks…"
+  },
+  {
+   "c": "growth",
+   "id": "knowledge-work-plugins",
+   "k": [
+    "code-review",
+    "debug",
+    "testing-strategy"
+   ],
+   "r": "anthropics/knowledge-work-plugins",
+   "s": "approved",
+   "v": "cda82fc85302",
+   "why": "Approved subset only: engineering code-review, debug and testing-strategy (Apache-2.0, single…"
+  },
+  {
+   "c": "research",
+   "id": "last30days-skill",
+   "k": [],
+   "r": "mvanhorn/last30days-skill",
+   "s": "rejected",
+   "v": "1a95be489021",
+   "why": "Decrypts Chromium cookies via Keychain, Stop hook reads the transcript tail, and depends on many…"
+  },
+  {
+   "c": "agents",
+   "id": "llm-council",
+   "k": [],
+   "r": "karpathy/llm-council",
+   "s": "rejected",
+   "v": "92e1fccb1bdc",
+   "why": "No license (all rights reserved), unsupported web app, each query fans out to 4+ paid OpenRouter…"
+  },
+  {
+   "c": "marketing",
+   "id": "marketingskills",
+   "k": [
+    "copywriting",
+    "pricing"
+   ],
+   "r": "coreyhaines31/marketingskills",
+   "s": "approved",
+   "v": "90606af73c08",
+   "why": "Approved subset only: copywriting and pricing (MIT, prose + evals JSON, no partner placements…"
+  },
+  {
+   "c": "engineering",
+   "id": "mattpocock-skills",
+   "k": [
+    "domain-modeling"
+   ],
+   "r": "mattpocock/skills",
+   "s": "approved",
+   "v": "688f28b1fffc",
+   "why": "Approved subset only: domain-modeling (MIT, clean scan, pure instructions, writes GLOSSARY.md/ADRs…"
+  },
+  {
+   "c": "seo",
+   "id": "mcp-gsc",
+   "k": [],
+   "r": "AminForou/mcp-gsc",
+   "s": "conditional",
+   "v": "c14acf58e8e6",
+   "why": "MIT Search Console MCP, read-only by default (destructive scope only with GSC_ALLOW_DESTRUCTIVE);"
+  },
+  {
+   "c": "marketing",
+   "id": "mcp-send-email",
+   "k": [],
+   "r": "resend/mcp-send-email",
+   "s": "conditional",
+   "v": "0059c99c0cba",
+   "why": "MIT Resend MCP with 141 tools including sending, broadcasts and API-key/domain management;"
+  },
+  {
+   "c": "seo",
+   "id": "mcp-server-typescript",
+   "k": [],
+   "r": "dataforseo/mcp-server-typescript",
+   "s": "conditional",
+   "v": "43778f934f77",
+   "why": "Official Apache-2.0 DataForSEO server;"
+  },
+  {
+   "c": "ads",
+   "id": "meta-ads-mcp",
+   "k": [],
+   "r": "pipeboard-co/meta-ads-mcp",
+   "s": "rejected",
+   "v": "5ba9b7da21ac",
+   "why": "BUSL-1.1 (not open source), can create campaigns/budgets (silent $10 default budget) and…"
+  },
+  {
+   "c": "automation",
+   "id": "n8n-mcp",
+   "k": [],
+   "r": "czlonkowski/n8n-mcp",
+   "s": "conditional",
+   "v": "35d8d6ab0f73",
+   "why": "MIT server but telemetry on by default (sends intents and workflow structures), can…"
+  },
+  {
+   "c": "automation",
+   "id": "n8n-skills",
+   "k": [],
+   "r": "czlonkowski/n8n-skills",
+   "s": "conditional",
+   "v": "f370a6c7085e",
+   "why": "MIT skills are useful for n8n work, but the router self-triggers on any n8n task and the plugin…"
+  },
+  {
+   "c": "core",
+   "id": "ollama",
+   "k": [],
+   "r": "ollama/ollama",
+   "s": "conditional",
+   "v": "8a71c43b48a2",
+   "why": "MIT local LLM runtime."
+  },
+  {
+   "c": "seo",
+   "id": "open-seo-mcp-skills",
+   "k": [],
+   "r": "Ryze-AI-Adgent/open-seo-mcp-claude-skills",
+   "s": "conditional",
+   "v": "8a417253da24",
+   "why": "Re-pointed to Ryze-AI-Adgent/open-seo-mcp-claude-skills (renamed)."
+  },
+  {
+   "c": "agents",
+   "id": "paperclip",
+   "k": [],
+   "r": "paperclipai/paperclip",
+   "s": "conditional",
+   "v": "f10e41b052f0",
+   "why": "MIT agent-orchestration daemon (task board, budgets, heartbeats, approvals) with first-class…"
+  },
+  {
+   "c": "automation",
+   "id": "playwright-mcp",
+   "k": [],
+   "r": "microsoft/playwright-mcp",
+   "s": "conditional",
+   "v": "8725bb0ab679",
+   "why": "Apache-2.0 browser automation;"
+  },
+  {
+   "c": "core",
+   "id": "ponytail",
+   "k": [
+    "ponytail",
+    "ponytail-review"
+   ],
+   "r": "DietrichGebert/ponytail",
+   "s": "approved",
+   "v": "c01848810e99",
+   "why": "Approved subset only: ponytail, ponytail-review."
+  },
+  {
+   "c": "marketing",
+   "id": "posthog-mcp",
+   "k": [],
+   "r": "PostHog/mcp",
+   "s": "rejected",
+   "v": "13aaf2c6e531",
+   "why": "Deprecated repository (moved to PostHog monorepo) and every tool call's input/output is sent to…"
+  },
+  {
+   "c": "video",
+   "id": "postiz-app",
+   "k": [],
+   "r": "gitroomhq/postiz-app",
+   "s": "rejected",
+   "v": "ed3eeb6df205",
+   "why": "Full AGPL-3.0 social publishing app;"
+  },
+  {
+   "c": "video",
+   "id": "remotion",
+   "k": [],
+   "r": "remotion-dev/remotion",
+   "s": "conditional",
+   "v": "f7bf0e882db6",
+   "why": "Remotion License: free for individuals and for-profit organisations with up to 3 employees;"
+  },
+  {
+   "c": "video",
+   "id": "remotion-skills",
+   "k": [],
+   "r": "remotion-dev/skills",
+   "s": "conditional",
+   "v": "2d814248b820",
+   "why": "No LICENSE file in remotion-dev/skills and the Remotion licence applies (free up to 3 people,…"
+  },
+  {
+   "c": "video",
+   "id": "social-media-skills",
+   "k": [
+    "youtube-thumbnail",
+    "hook-generator"
+   ],
+   "r": "charlie947/social-media-skills",
+   "s": "approved",
+   "v": "10ca79c0ec0b",
+   "why": "Approved subset only: youtube-thumbnail and hook-generator (MIT, single SKILL.md, prompt-only;"
+  },
+  {
+   "c": "core",
+   "id": "superpowers",
+   "k": [
+    "test-driven-development",
+    "verification-before-completion",
+    "writing-plans",
+    "requesting-code-review",
+    "receiving-code-review"
+   ],
+   "r": "obra/superpowers",
+   "s": "approved",
+   "v": "522986dabe61",
+   "why": "Approved subset only: test-driven-development, verification-before-completion, writing-plans,…"
+  },
+  {
+   "c": "design",
+   "id": "taste-skill",
+   "k": [
+    "taste-copywriting"
+   ],
+   "r": "Leonxlnx/taste-skill",
+   "s": "approved",
+   "v": "bada7b70eb0c",
+   "why": "Approved subset only: taste-copywriting (pure instruction, MIT)."
+  },
+  {
+   "c": "security",
+   "id": "trailofbits-skills",
+   "k": [],
+   "r": "trailofbits/skills",
+   "s": "conditional",
+   "v": "c8b882174a4a",
+   "why": "Security-review marketplace (100 skills) under CC-BY-SA-4.0, with plugin hooks (gh-cli,…"
+  },
+  {
+   "c": "growth",
+   "id": "twenty",
+   "k": [],
+   "r": "twentyhq/twenty",
+   "s": "rejected",
+   "v": "8535808c2278",
+   "why": "Full AGPL-3.0 CRM with Enterprise-licensed files;"
+  },
+  {
+   "c": "design",
+   "id": "ui-ux-pro-max-skill",
+   "k": [
+    "banner-design",
+    "slides"
+   ],
+   "r": "nextlevelbuilder/ui-ux-pro-max-skill",
+   "s": "approved",
+   "v": "8e8e3f932252",
+   "why": "Approved subset only: banner-design and slides (MIT, prose only, no scripts;"
+  },
+  {
+   "c": "core",
+   "id": "vercel-labs-skills",
+   "k": [],
+   "r": "vercel-labs/skills",
+   "s": "conditional",
+   "v": "cf40f6eb937e",
+   "why": "Reference only: find-skills (MIT) passes the NVIDIA gate (SkillSpector 16 MEDIUM, no HIGH), but it…"
+  },
+  {
+   "c": "growth",
+   "id": "wondelai-skills",
+   "k": [],
+   "r": "wondelai/skills",
+   "s": "conditional",
+   "v": "a060189f9381",
+   "why": "MIT, 67 book-framework skills;"
+  },
+  {
+   "c": "video",
+   "id": "youtube-agent-skill",
+   "k": [
+    "yt-script",
+    "yt-package",
+    "yt-edit",
+    "yt-retention",
+    "yt-chapters",
+    "yt-shorts",
+    "yt-seo",
+    "yt-plan",
+    "yt-audit"
+   ],
+   "r": "Jakeschincariol/youtube-agent-skill",
+   "s": "approved",
+   "v": "a2feb2104981",
+   "why": "MIT offline skill pack for YouTube scripting, packaging, chapters and retention;"
+  },
+  {
+   "c": "video",
+   "id": "yt-dlp",
+   "k": [],
+   "r": "yt-dlp/yt-dlp",
+   "s": "conditional",
+   "v": "5069ada7332a",
+   "why": "Unlicense media downloader."
+  }
+ ],
+ "generated_from": "catalog.json",
+ "private_terms": [
+  "altitud",
+  "assessoria",
+  "assessoria30",
+  "celar",
+  "ecohus",
+  "estelia",
+  "familyquest",
+  "gemoria",
+  "gestoria",
+  "kombat",
+  "mdmallorca",
+  "ment5",
+  "modulardom",
+  "nufri",
+  "regalibeth",
+  "renovacions",
+  "renovaciosc",
+  "savenergy",
+  "sellbird",
+  "skytop",
+  "skytopdigital",
+  "streetkombat",
+  "velaris",
+  "vespra"
+ ],
+ "searches": {
+  "audit security": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "trailofbits/skills: see registry entry trailofbits-skills"
+   ]
+  },
+  "automation browser": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "vercel-labs/agent-browser: conditional, blocked (native binary, HIGH info_stealer findings in core)",
+    "microsoft/playwright-mcp: conditional",
+    "use the project's Playwright tests first"
+   ]
+  },
+  "best-practice remotion": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "remotion-dev/skills: conditional (no LICENSE, Remotion company licence, incomplete scan); youtube-ai-studio keeps its own copy"
+   ]
+  },
+  "design frontend": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "anthropics/skills@frontend-design: approved (anthropic-skills)",
+    "Leonxlnx/taste-skill: approved subset taste-copywriting; design-taste-frontend kept project-owned in modulardom-web",
+    "nextlevelbuilder/ui-ux-pro-max-skill: approved"
+   ]
+  },
+  "domain modeling": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "mattpocock/skills@domain-modeling: approved (registry id mattpocock-skills)"
+   ]
+  },
+  "find": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "vercel-labs/skills@find-skills: reference only (npx CLI + telemetry); use skytop-find-skills"
+   ]
+  },
+  "gdscript godot": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "gamedev-skills/awesome-gamedev-agent-skills: see registry entry gamedev-agent-skills"
+   ]
+  },
+  "grill me": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "mattpocock/skills@grill-me: not selected, duplicates superpowers:brainstorming (approved)"
+   ]
+  },
+  "html hyperframe video": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "heygen-com/hyperframes: conditional (pin CLI, HYPERFRAMES_NO_TELEMETRY=1, local render only)"
+   ]
+  },
+  "reduction token": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "JuliusBrussee/caveman: approved",
+    "DietrichGebert/ponytail: approved",
+    "on-demand skill library (tools/skill_library.py) for large skill sets"
+   ]
+  },
+  "seo": {
+   "at": "2026-12-24",
+   "verdicts": [
+    "coreyhaines31/marketingskills: approved",
+    "AgriciDaniel/claude-seo: conditional"
+   ]
+  }
+ },
+ "version": 1
+}

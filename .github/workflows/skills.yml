@@ -1,0 +1,21 @@
+name: skills
+on:
+  pull_request:
+    paths: [".claude/**", ".agents/**", ".skytop-skills/**", ".skytop-skills.lock.json"]
+  push:
+    branches: [main]
+    paths: [".claude/**", ".agents/**", ".skytop-skills/**", ".skytop-skills.lock.json"]
+permissions:
+  contents: read
+jobs:
+  skills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Skill integrity (stdlib, no network)
+        run: |
+          python3 -I .skytop-skills/discover.py check
+          if [ -f .skytop-skills.lock.json ]; then python3 -I .skytop-skills/verify.py; fi
