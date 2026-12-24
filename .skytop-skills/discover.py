@@ -73,23 +73,35 @@ def load_index(root: pathlib.Path) -> dict:
 
 def terms(query: str) -> list[str]:
     words = [w.strip(".,;:!?()[]{}\"'").lower() for w in query.split()]
-    return [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in words if w and w not in STOP]
+    return [w[:-1] if len(w) > 4 and w.endswith("s") and w.isalpha() else w for w in words if w and w not in STOP]
+
+
+def norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
 def safe_query(query: str, index: dict) -> str:
     """Only plain technical words leave the machine; anything that looks private is refused."""
-    if re.search(r"@|https?://|www\.|[/\\~]|\d{5,}", query):
-        raise ValueError("refused: the query contains an e-mail, URL, path or long number")
+    low = query.lower()
+    if re.search(r"@|https?://|www\.|[/\\~]|[a-z0-9]\.(?!(?:js|ts)\b)[a-z]{2,}", low) or re.search(r"\d{5,}", re.sub(r"[\s.,()+-]", "", low)):
+        raise ValueError("refused: the query contains an e-mail, URL, domain, path or long number")
+    raw = [w.strip(".,;:!?()[]{}\"'").lower() for w in query.split()]
+    raw = [w for w in raw if w]
+    private = {norm(p) for p in index.get("private_terms", []) if norm(p)}
+    joined = norm(query)
+    forms = set(raw) | {norm(w) for w in raw} | set(terms(query))
+    for i in range(len(raw)):  # adjacent runs catch multi-word and split names ("family quest", "sky-top")
+        for j in range(i + 2, min(len(raw), i + 4) + 1):
+            forms.add(norm("".join(raw[i:j])))
+    hit = sorted(p for p in private if p in forms or (len(p) >= 5 and p in joined))
+    if hit:
+        raise ValueError(f"refused: {hit} is a private project, brand or customer term")
     words = terms(query)
     if not words or len(words) > 6:
         raise ValueError("refused: use 1 to 6 technical words")
     bad = [w for w in words if not TERM_RE.match(w)]
     if bad:
         raise ValueError(f"refused: unsupported characters in {bad}")
-    private = {p.lower() for p in index.get("private_terms", [])}
-    hit = [w for w in words if w in private or any(p in w for p in private if len(p) >= 5)]
-    if hit:
-        raise ValueError(f"refused: {hit} is a private project, brand or customer term")
     return " ".join(words)
 
 
@@ -136,7 +148,7 @@ def cmd_need(a) -> int:
     key = " ".join(sorted(words))
     reviewed = index.get("searches", {}).get(key)
     for sc, s in local:
-        print(f"LOCAL    {s['name']} ({s['where']}) - {clean(s['desc'], 90)}")
+        print(f"LOCAL    {clean(s['name'], 60)} ({s['where']}) - {clean(s['desc'], 90)}")
     for sc, e in reg:
         print(f"REGISTRY {e['id']} [{e['s']}] {e['r']}@{e['v']} skills={','.join(e.get('k', [])[:6]) or '-'} - {clean(e.get('why'), 90)}")
     if reviewed:
@@ -155,8 +167,9 @@ def cmd_need(a) -> int:
 # ------------------------------------------------------------------ step 3-7: search
 class SameHost(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if urllib.parse.urlsplit(newurl).netloc != urllib.parse.urlsplit(req.full_url).netloc:
-            raise urllib.error.HTTPError(newurl, code, "cross-host redirect refused", headers, fp)
+        new, old = urllib.parse.urlsplit(newurl), urllib.parse.urlsplit(req.full_url)
+        if (new.scheme, new.netloc) != (old.scheme, old.netloc):
+            raise urllib.error.HTTPError(newurl, code, "cross-host or scheme-changing redirect refused", headers, fp)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -182,9 +195,38 @@ def cache_path() -> pathlib.Path:
 
 def load_cache() -> dict:
     try:
-        return json.loads(cache_path().read_text())
+        data = json.loads(cache_path().read_text())
+        if isinstance(data, dict) and isinstance(data.get("entries"), dict):
+            return data
     except (OSError, ValueError):
-        return {"v": 1, "entries": {}}
+        pass
+    return {"v": 1, "entries": {}}
+
+
+def valid_candidate(s: object) -> dict | None:
+    """Untrusted (API or cache) item -> clean candidate, or None. Cached data is re-validated on every read."""
+    if not isinstance(s, dict):
+        return None
+    name, slug = clean(s.get("name"), 80), clean(s.get("id"), 160)
+    source = clean(s.get("source") or "/".join(slug.split("/")[:-1]), 140)
+    if not NAME_RE.match(name) or not SOURCE_RE.match(source) or ".." in source:
+        return None
+    n = s.get("installs")
+    installs = n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else None
+    audits = s.get("audits") if isinstance(s.get("audits"), dict) else {}
+    audits = {clean(k, 24): clean(v, 16).lower() or "unknown" for k, v in audits.items() if clean(k, 24)}
+    return {"name": name, "source": source, "installs": installs, "audits": audits}
+
+
+def cached(hit: object) -> list[dict] | None:
+    try:
+        at = dt.datetime.fromisoformat(hit["at"])
+        if at.tzinfo is None or at <= dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=TTL_DAYS):
+            return None
+        out = [c for c in map(valid_candidate, hit["results"]) if c]
+        return out if isinstance(hit["results"], list) else None
+    except (TypeError, KeyError, ValueError):
+        return None
 
 
 def save_cache(cache: dict) -> None:
@@ -198,15 +240,9 @@ def save_cache(cache: dict) -> None:
 
 def fetch_results(q: str, limit: int) -> list[dict]:
     raw = get_json("/api/search?" + urllib.parse.urlencode({"q": q, "limit": limit}))
-    out = []
-    for s in (raw.get("skills", []) if isinstance(raw, dict) else [])[: limit * 2]:
-        name, slug = clean(s.get("name"), 80), clean(s.get("id"), 160)
-        source = clean(s.get("source") or "/".join(slug.split("/")[:-1]), 140)
-        if not NAME_RE.match(name) or not SOURCE_RE.match(source):
-            continue  # malformed metadata is dropped, never shown
-        installs = s.get("installs") if isinstance(s.get("installs"), int) and s.get("installs") >= 0 else None
-        out.append({"name": name, "source": source, "installs": installs})
-    return out[:limit]
+    items = raw.get("skills", []) if isinstance(raw, dict) else []
+    out = [c for c in map(valid_candidate, items[: limit * 2] if isinstance(items, list) else []) if c]
+    return out[:limit]  # malformed metadata is dropped, never shown
 
 
 def fetch_audits(source: str, name: str) -> dict:
@@ -216,7 +252,10 @@ def fetch_audits(source: str, name: str) -> dict:
     except Exception:  # noqa: BLE001 - unknown, never "safe"
         return {}
     out = {}
-    for au in raw.get("audits", []) if isinstance(raw, dict) else []:
+    audits = raw.get("audits", []) if isinstance(raw, dict) else []
+    for au in audits if isinstance(audits, list) else []:
+        if not isinstance(au, dict):
+            continue
         prov = clean(au.get("slug") or au.get("provider"), 24)
         risk = clean(au.get("riskLevel") or au.get("status"), 16).lower()
         if prov:
@@ -225,12 +264,10 @@ def fetch_audits(source: str, name: str) -> dict:
 
 
 def audit_risk(audits: dict) -> str:
-    vals = set(audits.values())
+    vals = set(audits.values()) - {"", "unknown", "pending", "none"}
     if not vals:
         return "unknown"
-    if vals & {"fail", "failed", "high", "critical", "medium", "warn", "warning"}:
-        return "flagged"
-    return "clean" if vals <= {"pass", "passed", "safe", "low"} else "unknown"
+    return "clean" if vals <= {"pass", "passed", "safe", "low"} else "flagged"  # any other verdict counts against
 
 
 def rank(c: dict, words: list[str], index: dict, local: list[dict]) -> dict:
@@ -242,7 +279,8 @@ def rank(c: dict, words: list[str], index: dict, local: list[dict]) -> dict:
     if e:
         notes.append(f"registry:{e['s']}")
         pts += {"approved": 4, "conditional": 1, "pending": 0, "rejected": -20}.get(e["s"], 0)
-    if c["name"].lower() in names:
+    own = e is not None and c["name"].lower() in {k.lower() for k in e.get("k", [])}
+    if c["name"].lower() in names and not own:
         notes.append("duplicate-name")
         pts -= 3
     risk = audit_risk(c.get("audits", {}))
@@ -262,6 +300,7 @@ def cmd_search(a) -> int:
     except ValueError as e:
         print(e)
         return 2
+    a.limit = max(1, min(20, a.limit))
     words, key = q.split(), " ".join(sorted(q.split()))
     reviewed = index.get("searches", {}).get(key)
     if reviewed and not a.refresh:
@@ -270,10 +309,10 @@ def cmd_search(a) -> int:
             print(f"  {clean(v, 160)}")
         return 0
     cache = load_cache()
-    hit = cache["entries"].get(key)
-    fresh = hit and dt.datetime.fromisoformat(hit["at"]) > dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=TTL_DAYS)
-    if fresh and not a.refresh:
-        results, origin = hit["results"], f"cache {hit['at'][:10]}"
+    ckey = f"{key}|{a.limit}"
+    results = None if a.refresh else cached(cache["entries"].get(ckey))
+    if results is not None:
+        origin = f"cache {clean(cache['entries'][ckey]['at'], 10)}"
     else:
         try:
             results = fetch_results(q, a.limit)
@@ -282,7 +321,7 @@ def cmd_search(a) -> int:
         except Exception as e:  # noqa: BLE001
             print(f"search unavailable ({clean(e, 80)}); use the registry index or ask the user")
             return 3
-        cache["entries"][key] = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "results": results}
+        cache["entries"][ckey] = {"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "results": results}
         save_cache(cache)
         origin = "skills.sh"
     local = local_skills(root)
@@ -326,9 +365,17 @@ def cmd_check(a) -> int:
     root = project_root()
     lock = root / ".skytop-skills" / "discovery.lock.json"
     if not lock.is_file():
-        print("no discovery overlay")
-        return 0
-    data = json.loads(lock.read_text())
+        print(".skytop-skills/discovery.lock.json missing: the discovery overlay cannot be verified")
+        return 1
+    try:
+        data = json.loads(lock.read_text())
+        files = data["files"]
+        if not all(isinstance(k, str) and not k.startswith("/") and ".." not in pathlib.PurePosixPath(k).parts
+                   for k in files) or ".skytop-skills/discover.py" not in files:
+            raise ValueError("unexpected paths")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"malformed discovery lock: {clean(e, 80)}")
+        return 1
     errors = []
     for rel, digest in sorted(data["files"].items()):
         p = root / rel
@@ -337,7 +384,9 @@ def cmd_check(a) -> int:
         elif sha256(p) != digest:
             errors.append(f"{rel}: changed")
     for d in data.get("skill_dirs", []):
-        extra = {f.relative_to(root).as_posix() for f in (root / d).rglob("*") if f.is_file()} - set(data["files"])
+        if ".." in pathlib.PurePosixPath(str(d)).parts or not (root / d).is_dir():
+            continue
+        extra = {f.relative_to(root).as_posix() for f in (root / d).rglob("*") if f.is_file() or f.is_symlink()} - set(data["files"])
         errors += [f"{x}: not part of the discovery overlay" for x in sorted(extra)]
     if errors:
         print("\n".join(errors))
