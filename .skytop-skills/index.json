@@ -721,11 +721,16 @@
   "assessoria",
   "assessoria30",
   "celar",
+  "crm-modulardom",
+  "crypto-ai-trader",
   "ecohus",
   "estelia",
   "familyquest",
   "gemoria",
+  "gemoria-mobile",
   "gestoria",
+  "gestoria-ia",
+  "intelligence-platform",
   "kombat",
   "mdmallorca",
   "ment5",
@@ -737,10 +742,14 @@
   "savenergy",
   "sellbird",
   "skytop",
+  "skytop-sales-ai",
   "skytopdigital",
+  "street-kombat",
   "streetkombat",
+  "urban-racing",
   "velaris",
-  "vespra"
+  "vespra",
+  "youtube-ai-studio"
  ],
  "searches": {
   "audit security": {

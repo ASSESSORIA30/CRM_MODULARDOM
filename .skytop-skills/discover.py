@@ -27,6 +27,7 @@ import os
 import pathlib
 import re
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -68,6 +69,7 @@ def load_index(root: pathlib.Path) -> dict:
     extra = root / ".skytop-skills" / "private-terms.json"  # project-owned, never overwritten by the registry
     if extra.is_file():
         index["private_terms"] = [*index.get("private_terms", []), *json.loads(extra.read_text()).get("terms", [])]
+    index["private_terms"] = [*index.get("private_terms", []), *project_terms(root)]
     return index
 
 
@@ -76,26 +78,93 @@ def terms(query: str) -> list[str]:
     return [w[:-1] if len(w) > 4 and w.endswith("s") and w.isalpha() else w for w in words if w and w not in STOP]
 
 
+LEET = str.maketrans("013457$@!|", "oieastsaii")
+# Generic words that may appear inside a brand name; any other fragment of a private term is refused.
+COMMON = {"street", "family", "quest", "modular", "digital", "studio", "mobile", "urban", "racing", "sales", "crypto",
+          "trader", "trading", "agent", "agents", "skills", "skill", "assets", "asset", "video", "combat", "energy",
+          "save", "mallorca", "house", "home", "store", "shop", "media", "game", "games", "design", "music", "trade",
+          "data", "youtube", "platform", "intelligence", "dashboard", "panel", "core", "server", "client", "service",
+          "web", "crm", "app", "apps", "api", "site", "portal", "admin", "cloud", "tools", "mobile", "ai", "ia"}
+
+
+def fold(text: str) -> str:
+    """Lowercase ASCII skeleton: accents removed (renovació -> renovacio); other scripts dropped."""
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+
+
 def norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", text.lower())
+    return re.sub(r"[^a-z0-9]", "", fold(text))
+
+
+def near(a: str, b: str) -> bool:
+    """Damerau-Levenshtein distance <= 1 (one typo, missing, extra or swapped letter)."""
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(diff) <= 1 or (len(diff) == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
+
+
+def private_hits(query: str, terms_: list[str]) -> list[str]:
+    raw = [w for w in (x.strip(".,;:!?()[]{}\"'") for x in fold(query).split()) if w]
+    forms = set()
+    for w in raw:
+        n = norm(w)
+        forms |= {n, norm(w.translate(LEET)), n[:-1] if n.endswith("s") else n}
+    for i in range(len(raw)):  # adjacent runs catch multi-word and split names ("family quest", "sky-top", "s k y t o p")
+        for j in range(i + 2, len(raw) + 1):
+            forms |= {norm("".join(raw[i:j])), norm("".join(raw[i:j]).translate(LEET))}
+    forms.discard("")
+    joined = {norm(query), norm(fold(query).translate(LEET))}
+    hits = set()
+    for term in terms_:
+        whole = norm(term)
+        parts = [norm(x) for x in re.split(r"[\s_.-]+", fold(term)) if norm(x)]
+        distinctive = {x for x in (parts if len(parts) > 1 else [whole]) if len(x) >= 4 and x not in COMMON}
+        wholes = {whole, whole.translate(LEET)}
+        if wholes & forms or (len(whole) >= 5 and any(w in j for w in wholes for j in joined)):
+            hits.add(whole)
+            continue
+        for d in distinctive | {x.translate(LEET) for x in distinctive}:
+            if d in forms or (len(d) >= 5 and any(d in x for x in forms | joined)) \
+                    or any(len(d) >= 6 and len(f) >= 4 and near(f, d) for f in forms) \
+                    or any(len(f) >= 4 and f in d and f not in COMMON and f + "s" not in COMMON and not f.isdigit() for f in forms):
+                hits.add(whole)  # the name, a one-letter variant (skytpo) or a distinctive fragment (kombat, renovac)
+        if any((len(f) >= max(5, 0.6 * len(w)) and f in w and f not in COMMON) or (len(w) >= 6 and len(f) >= 4 and near(f, w))
+               for f in forms for w in wholes):
+            hits.add(whole)  # most of a multi-part name glued together (yptoaitrade)
+    return sorted(hits)
+
+
+def project_terms(root: pathlib.Path) -> list[str]:
+    """The project's own names are private even if nobody listed them: folder, git remote, package name."""
+    out = [root.name]
+    try:
+        cfg = (root / ".git" / "config").read_text(errors="ignore")
+        out += [m.group(1) for m in re.finditer(r"url\s*=\s*\S*?([^/:\s]+?)(?:\.git)?\s*$", cfg, re.M)]
+    except OSError:
+        pass
+    for f, pat in (("package.json", r'"name"\s*:\s*"(?:@[^/"]+/)?([^"]+)"'), ("pyproject.toml", r'^name\s*=\s*"([^"]+)"')):
+        try:
+            m = re.search(pat, (root / f).read_text(errors="ignore"), re.M)
+            out += [m.group(1)] if m else []
+        except OSError:
+            pass
+    return [t for t in out if len(norm(t)) >= 4]
 
 
 def safe_query(query: str, index: dict) -> str:
     """Only plain technical words leave the machine; anything that looks private is refused."""
-    low = query.lower()
-    if re.search(r"@|https?://|www\.|[/\\~]|[a-z0-9]\.(?!(?:js|ts)\b)[a-z]{2,}", low) or re.search(r"\d{5,}", re.sub(r"[\s.,()+-]", "", low)):
+    low = fold(query)
+    if re.search(r"@|https?://|www\.|[/\\~]|[a-z0-9]\.(?!(?:js|ts)\b)[a-z]{2,}", low) or re.search(r"\d{5,}", re.sub(r"[\s.,()+_-]", "", low)):
         raise ValueError("refused: the query contains an e-mail, URL, domain, path or long number")
-    raw = [w.strip(".,;:!?()[]{}\"'").lower() for w in query.split()]
-    raw = [w for w in raw if w]
-    private = {norm(p) for p in index.get("private_terms", []) if norm(p)}
-    joined = norm(query)
-    forms = set(raw) | {norm(w) for w in raw} | set(terms(query))
-    for i in range(len(raw)):  # adjacent runs catch multi-word and split names ("family quest", "sky-top")
-        for j in range(i + 2, min(len(raw), i + 4) + 1):
-            forms.add(norm("".join(raw[i:j])))
-    hit = sorted(p for p in private if p in forms or (len(p) >= 5 and p in joined))
+    if fold(query) != query.lower() or not query.isascii():
+        raise ValueError("refused: use plain ASCII technical words")
+    hit = private_hits(query, [p for p in index.get("private_terms", []) if len(norm(p)) >= 3])
     if hit:
-        raise ValueError(f"refused: {hit} is a private project, brand or customer term")
+        raise ValueError(f"refused: {hit} is a private project, brand or customer term (or a variant of one)")
     words = terms(query)
     if not words or len(words) > 6:
         raise ValueError("refused: use 1 to 6 technical words")
