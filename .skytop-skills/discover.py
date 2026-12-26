@@ -207,9 +207,17 @@ def score(words: list[str], name: str, text: str) -> int:
 
 
 def covers(words: list[str], name: str, text: str) -> bool:
-    """Coverage needs EVERY word of the need (unity shaders is not covered by godot-shaders)."""
-    n, t = name.lower(), text.lower()
-    return bool(words) and all(_hit(w, n, t) for w in words)
+    """Coverage needs EVERY word of the need as a whole token of the name or description
+    (unity shaders is not covered by godot-shaders; go is not godot)."""
+    toks = set()
+    for t in re.findall(r"[a-z0-9]+", f"{name} {text}".lower()):
+        toks |= word_forms(t)
+    return bool(words) and all(word_forms(w) & toks for w in words)
+
+
+def search_key(words: list[str]) -> str:
+    """Key of the reviewed searches and the cache: sorted singular forms (html hyperframe video)."""
+    return " ".join(sorted(min(word_forms(w), key=len) for w in words))
 
 
 def local_skills(root: pathlib.Path) -> list[dict]:
@@ -229,15 +237,15 @@ def cmd_need(a) -> int:
     words = terms(a.query)
     local = sorted(((score(words, s["name"], s["desc"]), covers(words, s["name"], s["desc"]), s) for s in local_skills(root)),
                    key=lambda x: (-x[1], -x[0]))
-    local = [(sc, full, s) for sc, full, s in local if sc >= 2][:5]
+    local = [(sc, full, s) for sc, full, s in local if sc >= 2 or full][:5]
     reg = []
     for e in index.get("entries", []):
         name, text = " ".join([e["id"], *e.get("k", [])]), " ".join([e.get("c", ""), e.get("why", "")])
-        sc = score(words, name, text)
-        if sc >= 2:
-            reg.append((sc, covers(words, name, text), e))
+        sc, full = score(words, name, text), covers(words, name, text)
+        if sc >= 2 or full:
+            reg.append((sc, full, e))
     reg = sorted(reg, key=lambda x: (-x[1], -x[0]))[:5]
-    key = " ".join(sorted(words))
+    key = search_key(words)
     reviewed = index.get("searches", {}).get(key)
     for sc, full, s in local:
         print(f"LOCAL    {clean(s['name'], 60)} ({s['where']}){'' if full else ' [partial]'} - {clean(s['desc'], 90)}")
@@ -369,7 +377,8 @@ def audit_risk(audits: dict) -> str:
 def rank(c: dict, words: list[str], index: dict, local: list[dict]) -> dict:
     owner = c["source"].split("/")[0].lower()
     by_repo = {e["r"].lower(): e for e in index.get("entries", [])}
-    names = {s["name"].lower() for s in local} | {k.lower() for e in index.get("entries", []) for k in e.get("k", [])}
+    local_names = {s["name"].lower() for s in local}
+    reg_names = {k.lower() for e in index.get("entries", []) for k in e.get("k", [])}
     e = by_repo.get(c["source"].lower())
     notes, pts = [], score(words, c["name"], c["source"])
     own = e is not None and c["name"].lower() in {k.lower() for k in e.get("k", [])}
@@ -379,7 +388,8 @@ def rank(c: dict, words: list[str], index: dict, local: list[dict]) -> dict:
     elif e:
         notes.append(f"registry-source:{e['s']} (this skill not reviewed)")
         pts += -20 if e["s"] == "rejected" else 0
-    if c["name"].lower() in names and not own:
+    # already installed here, or another registry entry's skill: a duplicate even when it is approved
+    if c["name"].lower() in local_names or (c["name"].lower() in reg_names and not own):
         notes.append("duplicate-name")
         pts -= 3
     risk = audit_risk(c.get("audits", {}))
@@ -400,7 +410,8 @@ def cmd_search(a) -> int:
         print(e)
         return 2
     a.limit = max(1, min(20, a.limit))
-    words, key = q.split(), " ".join(sorted(q.split()))
+    words = q.split()
+    key = search_key(words)
     reviewed = index.get("searches", {}).get(key)
     if reviewed and not a.refresh:
         print(f"REVIEWED by the registry ({reviewed.get('at', '?')}), no network used:")
