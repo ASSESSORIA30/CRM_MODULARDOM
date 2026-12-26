@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "installed_at": "2026-12-25T00:24:03+00:00",
-  "registry_commit": "e52b72a",
+  "installed_at": "2026-12-26T14:35:30+00:00",
+  "registry_commit": "d73ecc83fd45537b8bf5b177b8c13889dc933f93",
   "files": {
-    ".skytop-skills/discover.py": "31482801a9a6f1e20f19849b010332b7bbbc5cafa2c2282517cc4d4eab8db471",
-    ".skytop-skills/index.json": "916697248bef2d02e7ccbfe3ecab3c76cd44d61f6eaba4aeaf2e3a61982e9bcd",
-    ".claude/skills/skytop-find-skills/SKILL.md": "aedb4618ea622f14bd81a4adcb42945459cb650afb687a212f68edde17546e0e",
-    ".agents/skills/skytop-find-skills/SKILL.md": "aedb4618ea622f14bd81a4adcb42945459cb650afb687a212f68edde17546e0e"
+    ".skytop-skills/discover.py": "8590c1bc7ab7141cb7d618caa07405f478a816852d721f88923776c044270794",
+    ".skytop-skills/index.json": "327e1c3115b76185fb62596bd1e6e55593cd67d74f596131759188c55e7ce80a",
+    ".claude/skills/skytop-find-skills/SKILL.md": "4dddb413b60dffe82364a186ba44d62aae8416234a9891e05f4a6923aae023ab",
+    ".agents/skills/skytop-find-skills/SKILL.md": "4dddb413b60dffe82364a186ba44d62aae8416234a9891e05f4a6923aae023ab"
   },
   "skill_dirs": [
     ".claude/skills/skytop-find-skills",

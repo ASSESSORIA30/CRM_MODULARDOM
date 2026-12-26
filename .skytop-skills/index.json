@@ -251,6 +251,15 @@
    "why": "MIT;"
   },
   {
+   "c": "trading",
+   "id": "day-trader-skill",
+   "k": [],
+   "r": "Jakeschincariol/day-trader-skill",
+   "s": "conditional",
+   "v": "3d0f4ef6986f",
+   "why": "Reference only."
+  },
+  {
    "c": "growth",
    "id": "dev-mcp",
    "k": [],

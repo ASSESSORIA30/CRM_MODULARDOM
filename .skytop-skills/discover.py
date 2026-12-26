@@ -74,8 +74,14 @@ def load_index(root: pathlib.Path) -> dict:
 
 
 def terms(query: str) -> list[str]:
+    """The user's words, lowercased, stop words removed. Sent as typed: `redis` stays `redis`."""
     words = [w.strip(".,;:!?()[]{}\"'").lower() for w in query.split()]
-    return [w[:-1] if len(w) > 4 and w.endswith("s") and w.isalpha() else w for w in words if w and w not in STOP]
+    return [w for w in words if w and w not in STOP]
+
+
+def word_forms(w: str) -> set[str]:
+    """Local matching only: the word and its naive singular (shaders -> shader). Never sent anywhere."""
+    return {w, w[:-1]} if len(w) > 4 and w.endswith("s") and w.isalpha() else {w}
 
 
 LEET = str.maketrans("013457$@!|", "oieastsaii")
@@ -124,10 +130,14 @@ def private_hits(query: str, terms_: list[str]) -> list[str]:
         parts = [norm(x) for x in re.split(r"[\s_.-]+", fold(term)) if norm(x)]
         distinctive = {x for x in (parts if len(parts) > 1 else [whole]) if len(x) >= 4 and x not in COMMON}
         wholes = {whole, whole.translate(LEET)}
-        if wholes & forms or (len(whole) >= 5 and any(w in j for w in wholes for j in joined)):
+        # glued into other words: only the literal name (a leet reading such as ment5 -> ments would hit "payments")
+        if wholes & forms or (len(whole) >= 5 and any(whole in j for j in joined)):
             hits.add(whole)
             continue
-        for d in distinctive | {x.translate(LEET) for x in distinctive}:
+        for d in {x.translate(LEET) for x in distinctive} - distinctive:  # leet readings: whole words only
+            if d in forms:
+                hits.add(whole)
+        for d in distinctive:
             if d in forms or (len(d) >= 5 and any(d in x for x in forms | joined)) \
                     or any(len(d) >= 6 and len(f) >= 4 and near(f, d) for f in forms) \
                     or any(len(f) >= 4 and f in d and f not in COMMON and f + "s" not in COMMON and not f.isdigit() for f in forms):
@@ -186,9 +196,20 @@ def frontmatter(md: pathlib.Path) -> tuple[str, str]:
     return (name.group(1).strip().strip("\"'") if name else md.parent.name), d.strip("\"'")
 
 
+def _hit(w: str, n: str, t: str) -> int:
+    fs = word_forms(w)
+    return 3 if any(f in n for f in fs) else 1 if any(re.search(rf"\b{re.escape(f)}", t) for f in fs) else 0
+
+
 def score(words: list[str], name: str, text: str) -> int:
     n, t = name.lower(), text.lower()
-    return sum(3 if w in n else 1 if re.search(rf"\b{re.escape(w)}", t) else 0 for w in words)
+    return sum(_hit(w, n, t) for w in words)
+
+
+def covers(words: list[str], name: str, text: str) -> bool:
+    """Coverage needs EVERY word of the need (unity shaders is not covered by godot-shaders)."""
+    n, t = name.lower(), text.lower()
+    return bool(words) and all(_hit(w, n, t) for w in words)
 
 
 def local_skills(root: pathlib.Path) -> list[dict]:
@@ -206,28 +227,34 @@ def local_skills(root: pathlib.Path) -> list[dict]:
 def cmd_need(a) -> int:
     root, index = project_root(), load_index(project_root())
     words = terms(a.query)
-    local = sorted(((score(words, s["name"], s["desc"]), s) for s in local_skills(root)), key=lambda x: -x[0])
-    local = [(sc, s) for sc, s in local if sc >= 2][:5]
+    local = sorted(((score(words, s["name"], s["desc"]), covers(words, s["name"], s["desc"]), s) for s in local_skills(root)),
+                   key=lambda x: (-x[1], -x[0]))
+    local = [(sc, full, s) for sc, full, s in local if sc >= 2][:5]
     reg = []
     for e in index.get("entries", []):
-        sc = score(words, " ".join([e["id"], *e.get("k", [])]), " ".join([e.get("c", ""), e.get("why", "")]))
+        name, text = " ".join([e["id"], *e.get("k", [])]), " ".join([e.get("c", ""), e.get("why", "")])
+        sc = score(words, name, text)
         if sc >= 2:
-            reg.append((sc, e))
-    reg = sorted(reg, key=lambda x: -x[0])[:5]
+            reg.append((sc, covers(words, name, text), e))
+    reg = sorted(reg, key=lambda x: (-x[1], -x[0]))[:5]
     key = " ".join(sorted(words))
     reviewed = index.get("searches", {}).get(key)
-    for sc, s in local:
-        print(f"LOCAL    {clean(s['name'], 60)} ({s['where']}) - {clean(s['desc'], 90)}")
-    for sc, e in reg:
-        print(f"REGISTRY {e['id']} [{e['s']}] {e['r']}@{e['v']} skills={','.join(e.get('k', [])[:6]) or '-'} - {clean(e.get('why'), 90)}")
+    for sc, full, s in local:
+        print(f"LOCAL    {clean(s['name'], 60)} ({s['where']}){'' if full else ' [partial]'} - {clean(s['desc'], 90)}")
+    for sc, full, e in reg:
+        print(f"REGISTRY {e['id']} [{e['s']}] {e['r']}@{e['v']} skills={','.join(e.get('k', [])[:6]) or '-'}"
+              f"{'' if full else ' [partial]'} - {clean(e.get('why'), 90)}")
     if reviewed:
         print(f"REVIEWED search '{key}' ({reviewed.get('at', '?')}): " + "; ".join(clean(x, 60) for x in reviewed.get("verdicts", [])[:5]))
-    if local:
+    if any(full for _, full, _ in local):
         print("=> covered locally: use the local skill; do not search.")
-    elif any(e["s"] == "approved" for _, e in reg):
+    elif any(full and e["s"] == "approved" for _, full, e in reg):
         print("=> covered by the registry: ask the user to install it with the registry installer (install_skills.py).")
-    elif reg or reviewed:
+    elif reviewed or any(full for _, full, _ in reg):
         print("=> known to the registry but not installable: report its status and conditions; do not search again.")
+    elif local or reg:
+        print(f"=> partial matches only: use one only if it really covers every part of the need; otherwise run "
+              f"`python3 .skytop-skills/discover.py search \"{' '.join(words)}\"`.")
     else:
         print(f"=> not covered: run `python3 .skytop-skills/discover.py search \"{' '.join(words)}\"` only if the task really needs a new capability.")
     return 0
@@ -345,10 +372,13 @@ def rank(c: dict, words: list[str], index: dict, local: list[dict]) -> dict:
     names = {s["name"].lower() for s in local} | {k.lower() for e in index.get("entries", []) for k in e.get("k", [])}
     e = by_repo.get(c["source"].lower())
     notes, pts = [], score(words, c["name"], c["source"])
-    if e:
+    own = e is not None and c["name"].lower() in {k.lower() for k in e.get("k", [])}
+    if e and own:  # the status belongs to the registry's selected subset only
         notes.append(f"registry:{e['s']}")
         pts += {"approved": 4, "conditional": 1, "pending": 0, "rejected": -20}.get(e["s"], 0)
-    own = e is not None and c["name"].lower() in {k.lower() for k in e.get("k", [])}
+    elif e:
+        notes.append(f"registry-source:{e['s']} (this skill not reviewed)")
+        pts += -20 if e["s"] == "rejected" else 0
     if c["name"].lower() in names and not own:
         notes.append("duplicate-name")
         pts -= 3
