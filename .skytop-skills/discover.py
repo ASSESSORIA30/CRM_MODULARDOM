@@ -235,9 +235,13 @@ def covers(words: list[str], name: str, text: str) -> bool:
     for t in re.findall(r"[a-z0-9]+", low) + [x.strip(".,;:!?()[]{}\"'") for x in low.split()]:
         toks |= word_forms(t)
 
-    def hit(w: str) -> bool:  # the word as written (next.js, c++) or every alphanumeric part (domain-modeling)
+    def hit(w: str) -> bool:
+        """The word as written (next.js, c++, c#), or for joined words every part (domain-modeling, next.js).
+        + and # carry meaning (c++ is not c), so such words only match intact."""
+        if word_forms(w) & toks:
+            return True
         parts = re.findall(r"[a-z0-9]+", w)
-        return bool(word_forms(w) & toks) or (bool(parts) and all(word_forms(x) & toks for x in parts))
+        return not re.search(r"[+#]", w) and bool(parts) and all(word_forms(x) & toks for x in parts)
     return bool(words) and all(hit(w) for w in words)
 
 
@@ -446,7 +450,7 @@ def cmd_search(a) -> int:
             print(f"  {clean(v, 160)}")
         return 0
     cache = load_cache()
-    ckey = f"{key}|{a.limit}"
+    ckey = f"{' '.join(sorted(words))}|{a.limit}"  # the words as sent (canvas and canva are different searches)
     results = None if a.refresh else cached(cache["entries"].get(ckey))
     if results is not None:
         origin = f"cache {clean(cache['entries'][ckey]['at'], 10)}"
