@@ -148,14 +148,35 @@ def private_hits(query: str, terms_: list[str]) -> list[str]:
     return sorted(hits)
 
 
+def git_configs(root: pathlib.Path) -> list[pathlib.Path]:
+    """.git/config, also in a linked worktree or submodule (.git is a file: gitdir + commondir)."""
+    dot = root / ".git"
+    if dot.is_dir():
+        return [dot / "config"]
+    try:
+        m = re.match(r"gitdir:\s*(.+)", dot.read_text(errors="ignore").strip())
+    except OSError:
+        return []
+    if not m:
+        return []
+    gitdir = (root / m.group(1).strip()).resolve()
+    out = [gitdir / "config"]
+    try:
+        out.append((gitdir / (gitdir / "commondir").read_text().strip()).resolve() / "config")
+    except OSError:
+        pass
+    return out
+
+
 def project_terms(root: pathlib.Path) -> list[str]:
     """The project's own names are private even if nobody listed them: folder, git remote, package name."""
     out = [root.name]
-    try:
-        cfg = (root / ".git" / "config").read_text(errors="ignore")
+    for cfg_path in git_configs(root):
+        try:
+            cfg = cfg_path.read_text(errors="ignore")
+        except OSError:
+            continue
         out += [m.group(1) for m in re.finditer(r"url\s*=\s*\S*?([^/:\s]+?)(?:\.git)?\s*$", cfg, re.M)]
-    except OSError:
-        pass
     for f, pat in (("package.json", r'"name"\s*:\s*"(?:@[^/"]+/)?([^"]+)"'), ("pyproject.toml", r'^name\s*=\s*"([^"]+)"')):
         try:
             m = re.search(pat, (root / f).read_text(errors="ignore"), re.M)
@@ -209,10 +230,15 @@ def score(words: list[str], name: str, text: str) -> int:
 def covers(words: list[str], name: str, text: str) -> bool:
     """Coverage needs EVERY word of the need as a whole token of the name or description
     (unity shaders is not covered by godot-shaders; go is not godot)."""
+    low = f"{name} {text}".lower()
     toks = set()
-    for t in re.findall(r"[a-z0-9]+", f"{name} {text}".lower()):
+    for t in re.findall(r"[a-z0-9]+", low) + [x.strip(".,;:!?()[]{}\"'") for x in low.split()]:
         toks |= word_forms(t)
-    return bool(words) and all(word_forms(w) & toks for w in words)
+
+    def hit(w: str) -> bool:  # the word as written (next.js, c++) or every alphanumeric part (domain-modeling)
+        parts = re.findall(r"[a-z0-9]+", w)
+        return bool(word_forms(w) & toks) or (bool(parts) and all(word_forms(x) & toks for x in parts))
+    return bool(words) and all(hit(w) for w in words)
 
 
 def search_key(words: list[str]) -> str:
@@ -237,19 +263,20 @@ def cmd_need(a) -> int:
     words = terms(a.query)
     local = sorted(((score(words, s["name"], s["desc"]), covers(words, s["name"], s["desc"]), s) for s in local_skills(root)),
                    key=lambda x: (-x[1], -x[0]))
-    local = [(sc, full, s) for sc, full, s in local if sc >= 2 or full][:5]
+    local = [(sc, full, s) for sc, full, s in local if sc >= 2 or full]
     reg = []
     for e in index.get("entries", []):
         name, text = " ".join([e["id"], *e.get("k", [])]), " ".join([e.get("c", ""), e.get("why", "")])
         sc, full = score(words, name, text), covers(words, name, text)
         if sc >= 2 or full:
             reg.append((sc, full, e))
-    reg = sorted(reg, key=lambda x: (-x[1], -x[0]))[:5]
+    # the verdict uses every match; only the display is cut, approved full matches first
+    reg = sorted(reg, key=lambda x: (-x[1], -(x[2]["s"] == "approved"), -x[0]))
     key = search_key(words)
     reviewed = index.get("searches", {}).get(key)
-    for sc, full, s in local:
+    for sc, full, s in local[:5]:
         print(f"LOCAL    {clean(s['name'], 60)} ({s['where']}){'' if full else ' [partial]'} - {clean(s['desc'], 90)}")
-    for sc, full, e in reg:
+    for sc, full, e in reg[:5]:
         print(f"REGISTRY {e['id']} [{e['s']}] {e['r']}@{e['v']} skills={','.join(e.get('k', [])[:6]) or '-'}"
               f"{'' if full else ' [partial]'} - {clean(e.get('why'), 90)}")
     if reviewed:
